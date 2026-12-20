@@ -1,1 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>4 Clover</title>
+<meta name="claude:search" content="4 Clover is a Kerala lottery helper app with a four-leaf clover logo and animated splash. For each weekly lottery such as Karunya or Karunya Plus it reads the last 100 draws of that same lottery and shows 10 four-digit numbers that never won any prize. Dark emerald and gold glass design with live draw countdown and confetti reveal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06210f">
+<style>
+:root{--bg:#06210f;--bg2:#0c3a1d;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--ink:#eef7ee;--mute:#9db8a5;--gold:#f0c24b;--g:#4fc272;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#eaf4e8;--bg2:#d6ebd3;--glass:rgba(255,255,255,.78);--line:rgba(14,74,36,.18);--ink:#10281a;--mute:#4d6b57;--gold:#a87800;--g:#1f7a3d}}
+:root[data-theme="light"]{--bg:#eaf4e8;--bg2:#d6ebd3;--glass:rgba(255,255,255,.78);--line:rgba(14,74,36,.18);--ink:#10281a;--mute:#4d6b57;--gold:#a87800;--g:#1f7a3d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif;overflow-x:hidden}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+h1,h2,h3{font-family:Georgia,serif;margin:0}
+body:before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(circle at 15% 0%,var(--bg2),transparent 55%),radial-gradient(circle at 90% 100%,#c9961a2e,transparent 50%),var(--bg)}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);z-index:-1;animation:float 16s ease-in-out infinite}
+.o1{width:280px;height:280px;background:#1f9d4d;top:-90px;left:-90px;opacity:.4}
+.o2{width:240px;height:240px;background:#c9961a;bottom:-70px;right:-70px;opacity:.25;animation-delay:-7s}
+@keyframes float{50%{transform:translate(40px,60px) scale(1.2)}}
+.leaf{position:fixed;top:-30px;z-index:-1;width:18px;height:18px;opacity:.22;animation:fall linear infinite}
+.leaf:before,.leaf:after{content:"";position:absolute;width:10px;height:10px;border-radius:50% 50% 50% 0;background:var(--g);transform:rotate(-45deg)}
+.leaf:after{left:8px;transform:rotate(45deg);border-radius:50% 0 50% 50%}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+/* splash */
+#splash{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 38%,#1f7a3d,#06210f 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f6e7b4;transition:opacity .7s ease,transform .7s ease}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+#sp{width:150px;height:150px;overflow:visible;animation:glow 1.8s 1.1s ease-out both}
+#sp .ringd{fill:none;stroke:#f0c24b;stroke-width:.8;opacity:.85;stroke-dasharray:296;stroke-dashoffset:296;transform-origin:50px 50px;transform-box:view-box;transform:rotate(-90deg);animation:draw 1.5s .1s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#sp .lf{transform-origin:50px 50px;transform-box:view-box;opacity:0;animation:leaf .9s cubic-bezier(.22,1,.36,1) forwards}
+#sp .lf:nth-child(2){animation-delay:.3s}#sp .lf:nth-child(3){animation-delay:.45s}#sp .lf:nth-child(4){animation-delay:.6s}#sp .lf:nth-child(1){animation-delay:.15s}
+#sp .core{transform-origin:50px 50px;transform-box:view-box;opacity:0;animation:core .7s .95s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes leaf{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}@keyframes core{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes glow{40%{filter:drop-shadow(0 0 16px #f0c24b77)}}
+#splash h1{font-size:44px;margin-top:18px;display:flex;gap:2px}
+#splash h1 span{display:inline-block;opacity:0;animation:letter .8s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes letter{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+#splash p{margin:8px 0 0;opacity:0;animation:rise .8s 1.5s forwards;letter-spacing:2px;font-size:13px;text-transform:uppercase}
+.bar{width:130px;height:3px;background:#ffffff22;border-radius:3px;margin-top:30px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f0c24b,#fff3b0);animation:load 2.6s ease-out forwards}
+@keyframes load{to{width:100%}}@keyframes rise{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:.85}}
+.spark{position:absolute;width:6px;height:6px;border-radius:50%;background:#f0c24b;opacity:0;animation:spark 2.4s ease-out infinite}
+@keyframes spark{20%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
+/* app */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;backdrop-filter:blur(16px);background:color-mix(in srgb,var(--bg) 65%,transparent);border-bottom:1px solid var(--line)}
+header svg{width:34px;height:34px;transition:transform .6s}header svg:active{transform:rotate(180deg)}
+header h2{flex:1;font-size:22px;background:linear-gradient(90deg,var(--gold),var(--ink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ib{background:var(--glass);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;transition:transform .15s}.ib:active{transform:scale(.94)}
+main{max-width:560px;margin:0 auto;padding:16px 16px 60px}
+.view{animation:vin .4s cubic-bezier(.22,1,.36,1) both}.view.back{animation-name:vback}
+@keyframes vin{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}@keyframes vback{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:20px;margin-bottom:18px;color:#f6e7b4;background:linear-gradient(120deg,#1f7a3d,#0e4a24,#1f7a3d);background-size:200% 100%;animation:pan 8s linear infinite;box-shadow:0 14px 34px #0e4a2466}
+@keyframes pan{to{background-position:200% 0}}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#ffffff26 50%,transparent 70%);transform:translateX(-100%);animation:shine 7s infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+.hero small{display:block;opacity:.85;margin-top:6px;line-height:1.45}.hero .lab{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.8}
+.hero h3{font-size:28px;margin:4px 0}
+.cd{display:flex;gap:8px;margin-top:12px}.cd div{background:#00000033;border-radius:12px;padding:8px 10px;min-width:58px;text-align:center}.cd b{display:block;font:700 22px Georgia;font-variant-numeric:tabular-nums}.cd span{font-size:10px;opacity:.8;letter-spacing:1px}
+.hero .open{margin-top:14px;border:0;border-radius:12px;padding:10px 16px;font:700 14px inherit;font-family:inherit;background:#f0c24b;color:#241a00;cursor:pointer}
+.sec{font-size:12px;letter-spacing:2px;color:var(--mute);text-transform:uppercase;margin:4px 2px 10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;overflow:hidden;text-align:left;color:#fff;font:inherit;border:0;border-radius:20px;padding:14px;min-height:112px;cursor:pointer;background:linear-gradient(150deg,hsl(var(--h) 55% 38%),hsl(var(--h) 60% 20%));box-shadow:0 8px 20px hsl(var(--h) 60% 12% / .45);opacity:0;transform:translateY(14px);animation:tin .6s cubic-bezier(.22,1,.36,1) forwards;transition:transform .2s}
+.tile:active{transform:scale(.95)}
+.tile:before{content:"";position:absolute;right:-18px;bottom:-18px;width:80px;height:80px;border-radius:50%;background:#ffffff14}
+.tile .bd{font:800 13px inherit;font-family:inherit;background:#ffffff26;display:inline-block;padding:3px 9px;border-radius:20px}
+.tile b{display:block;font:700 17px Georgia;margin-top:14px}.tile small{opacity:.8}
+.tile.today{grid-column:1/-1;min-height:0}.tile.today:after{content:"TODAY";position:absolute;right:12px;top:12px;background:var(--gold);color:#241a00;font:800 11px inherit;font-family:inherit;padding:3px 9px;border-radius:20px}
+@keyframes tin{to{opacity:1;transform:none}}@keyframes pulse{50%{transform:scale(1.12);box-shadow:0 0 14px #f0c24b}}
+.backb{background:none;border:0;color:var(--gold);font:inherit;font-size:16px;padding:0 0 12px;cursor:pointer}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px;backdrop-filter:blur(12px)}
+.ringwrap{display:flex;align-items:center;gap:16px}
+.ring{width:100px;height:100px;flex:none}.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .t{stroke:var(--line)}.ring .p{stroke:url(#gg);stroke-dasharray:264;stroke-dashoffset:264;transition:stroke-dashoffset 1.6s cubic-bezier(.3,.9,.3,1);transform:rotate(-90deg);transform-origin:50% 50%}
+.ring text{fill:var(--ink);font:700 22px Georgia;text-anchor:middle;dominant-baseline:central}
+.mut{color:var(--mute);font-size:13.5px;line-height:1.6}
+.stats{display:flex;gap:8px;margin-top:12px}.stats div{flex:1;border-radius:14px;padding:10px 6px;text-align:center;background:var(--glass);border:1px solid var(--line);font-size:11px;color:var(--mute)}.stats b{display:block;font:700 20px Georgia;color:var(--gold)}
+.go{position:relative;overflow:hidden;width:100%;border:0;border-radius:18px;padding:17px;font:700 17px inherit;font-family:inherit;color:#241a00;background:linear-gradient(135deg,#f9dd85,#c9961a);cursor:pointer;box-shadow:0 10px 26px #c9961a55;margin-bottom:14px}
+.go:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,#fff9 50%,transparent 65%);transform:translateX(-120%);animation:shine 5s infinite}
+.go:active{transform:scale(.97)}@keyframes breathe{50%{box-shadow:0 10px 38px #f0c24b88}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;perspective:800px}
+.num{border-radius:18px;padding:14px 8px;text-align:center;background:linear-gradient(160deg,var(--glass),transparent);border:1px solid var(--gold);transform:rotateY(90deg);opacity:0;animation:flip .7s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes flip{to{transform:none;opacity:1}}
+.num span{display:block;font-size:11px;letter-spacing:2px;color:var(--mute);margin-bottom:2px}
+.num strong{font:700 32px Georgia,serif;letter-spacing:5px;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 0 14px #f0c24b44}
+.num.done{animation:flip .6s forwards,glint .9s .1s}@keyframes glint{50%{box-shadow:0 0 22px #f0c24b88}}
+.row{display:flex;gap:8px;margin-top:14px}.row .ib{flex:1;padding:13px;font-size:14px}
+.note{font-size:12.5px;color:var(--mute);line-height:1.55;border-left:3px solid var(--gold);padding-left:10px;margin-top:16px}
+.demo{background:#c9961a33;border:1px solid var(--gold);border-radius:14px;padding:9px 12px;font-size:13px;margin-bottom:14px}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ck{border-radius:12px;padding:8px 10px;background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--g)}
+.ck strong{font:700 18px Georgia;letter-spacing:2px;display:block}.ck span{font-size:11.5px;color:var(--mute)}.ck.won{border-left-color:#e5534b}.ck.close{border-left-color:var(--gold)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div class="orb o1"></div><div class="orb o2"></div><div id="leaves"></div><canvas id="fx"></canvas>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9dd85"/><stop offset="1" stop-color="#4fc272"/></linearGradient>
+<linearGradient id="lgrad" x1="0.2" y1="1" x2="0.8" y2="0"><stop offset="0" stop-color="#1b8f45"/><stop offset="1" stop-color="#7be39a"/></linearGradient><linearGradient id="cgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe49a"/><stop offset="1" stop-color="#c9961a"/></linearGradient><g id="leaf"><path d="M50 47C41 41 31 32 36 21C40 13 48 15 50 23C52 15 60 13 64 21C69 32 59 41 50 47Z" fill="url(#lgrad)" stroke="#0b5a2a" stroke-width=".6"/><path d="M50 43L50 29" stroke="#ffffff66" stroke-width="1" stroke-linecap="round" fill="none"/></g><g id="clv"><g>
+<use href="#leaf"/><use href="#leaf" transform="rotate(90 50 50)"/>
+<use href="#leaf" transform="rotate(180 50 50)"/><use href="#leaf" transform="rotate(270 50 50)"/>
+<circle cx="50" cy="50" r="7" fill="url(#cgrad)" stroke="#8a6410" stroke-width=".7"/></g>
+<text x="50" y="53.4" font-size="9.5" text-anchor="middle" fill="#241a00" font-family="Georgia" font-weight="700">4</text></g></defs></svg>
 
+<div id="splash">
+ <svg id="sp" viewBox="0 0 100 100"><circle class="ringd" cx="50" cy="50" r="47"/><g>
+  <g class="lf"><use href="#leaf"/></g>
+  <g class="lf"><use href="#leaf" transform="rotate(90 50 50)"/></g>
+  <g class="lf"><use href="#leaf" transform="rotate(180 50 50)"/></g>
+  <g class="lf"><use href="#leaf" transform="rotate(270 50 50)"/></g>
+  <g class="core"><circle cx="50" cy="50" r="7" fill="url(#cgrad)" stroke="#8a6410" stroke-width=".7"/></g></g>
+  <text class="core" x="50" y="53.4" font-size="9.5" text-anchor="middle" fill="#241a00" font-family="Georgia" font-weight="700">4</text></svg>
+ <h1 id="ttl"></h1><p>Kerala Lottery Number Helper</p><div class="bar"><i></i></div>
+</div>
+<header><svg viewBox="0 0 100 100"><use href="#clv"/></svg><h2>4 Clover</h2><button class="ib" id="th" type="button">Theme</button></header>
+<main id="app"></main>
+
+<script>
+const LOTS=[
+ {d:0,id:"SM",name:"Samrudhi",day:"Sunday",h:150},{d:1,id:"BT",name:"Bhagyathara",day:"Monday",h:200},
+ {d:2,id:"SS",name:"Sthree Sakthi",day:"Tuesday",h:320},{d:3,id:"DL",name:"Dhanalekshmi",day:"Wednesday",h:28},
+ {d:4,id:"KN",name:"Karunya Plus",day:"Thursday",h:160},{d:5,id:"SK",name:"Suvarna Keralam",day:"Friday",h:45},
+ {d:6,id:"KR",name:"Karunya",day:"Saturday",h:260}];
+const app=document.getElementById("app");let DATA=null,isDemo=false,timer=null;
+// splash
+"4 Clover".split("").forEach((c,i)=>{const s=document.createElement("span");s.textContent=c===" "?"\u00a0":c;s.style.animationDelay=(1.2+i*.08)+"s";document.getElementById("ttl").append(s)});
+setTimeout(()=>document.getElementById("splash").classList.add("out"),2800);
+// falling leaves
+for(let i=0;i<8;i++){const l=document.createElement("i");l.className="leaf";l.style.cssText=`left:${Math.random()*100}%;animation-duration:${14+Math.random()*14}s;animation-delay:-${Math.random()*20}s;transform:scale(${.6+Math.random()*.8})`;document.getElementById("leaves").append(l)}
+document.getElementById("th").onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":!matchMedia("(prefers-color-scheme:light)").matches;r.dataset.theme=dark?"light":"dark"};
+
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(a){return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function nextDraw(l){const n=new Date(),t=new Date(n);t.setHours(15,0,0,0);while(t.getDay()!==l.d||t<=n)t.setDate(t.getDate()+1);return t}
+const fmt=d=>d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+function count(el,to,ms=1100){const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/ms);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)}
+
+// confetti
+const cv=document.getElementById("fx"),cx=cv.getContext("2d");
+function burst(){cv.width=innerWidth;cv.height=innerHeight;const cols=["#f0c24b","#4fc272","#fff3b0","#1f9d4d"],ps=Array.from({length:40},()=>({x:innerWidth/2,y:innerHeight*.55,vx:(Math.random()-.5)*12,vy:-Math.random()*13-3,r:3+Math.random()*4,c:cols[Math.random()*4|0],a:Math.random()*6}));let f=0;
+ (function loop(){cx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,1-f/90);cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore()});if(++f<90)requestAnimationFrame(loop);else cx.clearRect(0,0,cv.width,cv.height)})()}
+
+function demo(){isDemo=true;const o={lotteries:{}};
+ LOTS.forEach(l=>{const r=rng(hash("d"+l.id)),draws=[];
+  for(let w=0;w<100;w++){const n=new Set();while(n.size<60)n.add(String(Math.floor(r()*1e4)).padStart(4,"0"));draws.push({no:100-w,date:null,nums:[...n]})}
+  o.lotteries[l.id]={name:l.name,day:l.day,draws};const sn=new Set();draws.forEach(x=>x.nums.forEach(n=>sn.add(n)));const nv=[];for(let i=0;nv.length<10;i++){const q=String((i*997+13)%1e4).padStart(4,"0");if(!sn.has(q))nv.push(q)}o.hist=o.hist||{};o.hist[l.id]=[{no:100,date:null,nums:nv.map((n,i)=>i===3?{n,st:"close",tier:"4",near:"5"+n.slice(1)}:i===7?{n,st:"won",tier:"6"}:{n,st:"free"})}]});return o}
+const DATA_URL="";
+async function grab(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw 0;return r.json()}
+async function load(){try{DATA=null;for(const u of [DATA_URL&&DATA_URL+"?t="+Date.now(),"data/results.json"]){if(!u)continue;try{DATA=await grab(u);try{localStorage.setItem("fc_data",JSON.stringify(DATA))}catch(e){}break}catch(e){}}
+  if(!DATA){try{DATA=JSON.parse(localStorage.getItem("fc_data"))}catch(e){}}if(!DATA)throw 0;
+  if(!LOTS.some(l=>(DATA.lotteries[l.id]||{draws:[]}).draws.length))throw 0}catch(e){DATA=demo()}}
+const nd=id=>((DATA.lotteries[id]||{}).draws||[]).length;
+
+function home(back){
+ clearInterval(timer);const td=new Date().getDay(),T=LOTS.find(l=>l.d===td),dt=nextDraw(T);
+ app.innerHTML=`<div class="view ${back?"back":""}">
+ <div class="hero"><div class="lab">${T.day}'s lottery</div><h3>${T.name}</h3>
+ <small>Same-lottery last 100 draws. Prize-free numbers only.${DATA.updated?` Updated ${new Date(DATA.updated).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}.`:""}</small>
+ <div class="cd"><div><b id="c1">--</b><span>HRS</span></div><div><b id="c2">--</b><span>MIN</span></div><div><b id="c3">--</b><span>SEC</span></div></div>
+ <button class="open" data-id="${T.id}" type="button">Get my 10 numbers</button></div>
+ ${isDemo?`<div class="demo">Demo data: real results not loaded yet.</div>`:""}
+ <div class="sec">All lotteries</div>
+ <div class="tiles">${LOTS.map((l,i)=>`<button class="tile ${l.d===td?"today":""}" style="--h:${l.h};animation-delay:${i*80}ms" data-id="${l.id}" type="button"><span class="bd">${l.id}</span><b>${l.name}</b><small>${l.day} · ${nd(l.id)} draws</small></button>`).join("")}</div></div>`;
+ app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>detail(b.dataset.id));
+ const tick=()=>{let s=Math.max(0,Math.floor((dt-new Date())/1000));const p=n=>String(n).padStart(2,"0");
+  c1.textContent=p(Math.floor(s/3600)%100);c2.textContent=p(Math.floor(s%3600/60));c3.textContent=p(s%60)};tick();timer=setInterval(tick,1000);
+ scrollTo(0,0);
+}
+
+function checkPanel(id){const hs=(DATA.hist||{})[id]||[],h=hs[0];if(!h)return"";const ord=t=>t==="C"?"consolation prize":t+(({1:"st",2:"nd",3:"rd"})[t]||"th")+" prize",free=h.nums.filter(x=>x.st==="free").length,tot=hs.reduce((a,x)=>a+x.nums.length,0),ok=hs.reduce((a,x)=>a+x.nums.filter(y=>y.st==="free").length,0);
+ return `<div class="panel"><div class="sec" style="margin:0 0 8px">Last result check${h.no?" · "+id+"-"+h.no:""}</div><p class="mut" style="margin:0 0 10px"><b style="color:var(--gold)">${free}/${h.nums.length}</b> of my numbers stayed prize-free. Overall ${ok}/${tot} over ${hs.length} draw${hs.length>1?"s":""}. Most numbers win nothing in any draw, so a high score is normal and not skill.</p><div class="chk">${h.nums.map(x=>`<div class="ck ${x.st}"><strong>${x.n}</strong><span>${x.st==="won"?"Won "+ord(x.tier):x.st==="close"?"Close to "+x.near+", "+ord(x.tier):"No prize"}</span></div>`).join("")}</div></div>`}
+function detail(id){
+ clearInterval(timer);
+ const l=LOTS.find(x=>x.id===id),d=nextDraw(l),draws=((DATA.lotteries[id]||{}).draws||[]).slice(0,100);
+ const seen=new Set();draws.forEach(x=>x.nums.forEach(n=>seen.add(n)));
+ const never=[];for(let i=0;i<1e4;i++){const s=String(i).padStart(4,"0");if(!seen.has(s))never.push(s)}
+ app.innerHTML=`<div class="view"><button class="backb" id="bk" type="button">‹ All lotteries</button>
+ <div class="panel"><div class="ringwrap"><svg class="ring" viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="42"/><circle class="p" id="pr" cx="50" cy="50" r="42"/><text x="50" y="50" id="rn">0</text></svg>
+ <div><h3>${l.name} (${l.id})</h3><p class="mut" style="margin:6px 0 0">Next draw<br><b style="color:var(--ink)">${l.day}, ${fmt(d)}, 3 PM</b><br>weeks read out of 100</p></div></div>
+ <div class="stats"><div><b id="s1">0</b>won a prize</div><div><b id="s2">0</b>never won</div></div></div>
+ ${checkPanel(id)}<button class="go" id="go" type="button">Get my 10 numbers</button><div id="out"></div>
+ <p class="note">Only ${l.name} results are used. Winning numbers of other lotteries are ignored. A number that never won is not more likely to win: every draw is independent, so use this for fun and play responsibly. Your 10 numbers are fixed for this draw and are checked after the result.</p></div>`;
+ document.getElementById("bk").onclick=()=>home(true);
+ setTimeout(()=>{pr.style.strokeDashoffset=264-264*Math.min(draws.length,100)/100;count(rn,draws.length);count(s1,seen.size);count(s2,never.length)},150);
+ scrollTo(0,0);
+ let cnt=0;document.getElementById("go").onclick=()=>{
+  const out=document.getElementById("out");
+  if(!never.length||!draws.length){out.innerHTML=`<div class="panel mut">Not enough data for ${l.name} yet.</div>`;return}
+  const r=rng(hash(id+d.toDateString())),a=never.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  const P=(DATA.pred||{})[id];const pick=P&&P.nums&&P.nums.length?P.nums.slice().sort():a.slice(0,10).sort();
+  out.innerHTML=`<div class="grid">${pick.map((n,i)=>`<div class="num" style="animation-delay:${i*110}ms"><span>${l.id}</span><strong data-n="${n}">0000</strong></div>`).join("")}</div>
+  <div class="row"><button class="ib" id="cp" type="button">Copy all</button><button class="ib" id="sh" type="button">Share on WhatsApp</button></div>`;
+  out.querySelectorAll(".num").forEach((box,i)=>{const el=box.querySelector("strong"),fin=el.dataset.n;let k=0;
+   setTimeout(()=>{const t=setInterval(()=>{k++;el.textContent=String(Math.floor(Math.random()*1e4)).padStart(4,"0");if(k>12+i*3){clearInterval(t);el.textContent=fin;box.classList.add("done")}},45)},i*110)});
+  burst();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+  const text=`4 Clover · ${l.name} ${fmt(d)}: ${pick.join(", ")}`;
+  document.getElementById("cp").onclick=async e=>{try{await navigator.clipboard.writeText(text);e.target.textContent="Copied"}catch(x){e.target.textContent="Copy failed"}};
+  document.getElementById("sh").onclick=()=>{const u="https://wa.me/?text="+encodeURIComponent(text);window.open(u,"_blank")||(location.href=u)};
+  {const g=document.getElementById("go");g.textContent="Locked for "+fmt(d);g.disabled=true;g.style.animation="none";g.style.opacity=.6}
+  setTimeout(()=>out.scrollIntoView({behavior:"smooth",block:"center"}),200);
+ };
+}
+load().then(()=>home());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&DATA_URL)load().then(()=>{if(!document.querySelector(".go"))home(true)})});
+</script>
+</body>
+</html>
