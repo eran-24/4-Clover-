@@ -1,0 +1,22 @@
+name: Create signing key (run once)
+on:
+  workflow_dispatch:
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate keystore
+        run: |
+          PASS=$(openssl rand -hex 12)
+          keytool -genkeypair -keystore 4clover.jks -alias fourclover -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=4 Clover, O=4 Clover, C=IN"
+          {
+            echo "KEYSTORE_BASE64=$(base64 -w0 4clover.jks)"
+            echo "KEY_ALIAS=fourclover"
+            echo "KEYSTORE_PASSWORD=$PASS"
+            echo "KEY_PASSWORD=$PASS"
+          } > secrets.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-secrets
+          path: secrets.txt
+          retention-days: 1
