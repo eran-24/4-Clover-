@@ -1,0 +1,28 @@
+name: Update lottery data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "40 11 * * *"
+    - cron: "40 13 * * *"
+    - cron: "40 15 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install requests beautifulsoup4 pdfplumber
+      - name: Collect results, check old suggestions, make next 10
+        run: python scraper/scrape.py
+      - name: Save
+        run: |
+          git config user.name "4clover-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add www/data/results.json
+          git diff --cached --quiet || (git commit -m "Update results" && git pull --rebase && git push)
