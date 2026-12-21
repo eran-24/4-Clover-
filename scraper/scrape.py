@@ -19,16 +19,23 @@ MAX_FETCH = int(os.environ.get("MAX_FETCH", "400"))
 CODES = {"SM": ("Samrudhi", "Sunday"), "BT": ("Bhagyathara", "Monday"), "SS": ("Sthree Sakthi", "Tuesday"),
          "DL": ("Dhanalekshmi", "Wednesday"), "KN": ("Karunya Plus", "Thursday"),
          "SK": ("Suvarna Keralam", "Friday"), "KR": ("Karunya", "Saturday")}
-ORDER = "1234567C?"
-TIER = re.compile(r"(\d)\s*(?:st|nd|rd|th)\s+prize", re.I)
+ORDER = "123456789C?"
+WORDS = {"first": "1", "second": "2", "third": "3", "fourth": "4", "fifth": "5", "sixth": "6", "seventh": "7", "eighth": "8", "ninth": "9"}
+PRIZE = re.compile(r"\b(?:(\d)\s*(?:st|nd|rd|th)|(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth))\s+prize", re.I)
+CONS = re.compile(r"\bcons(?:olation)?\.?\s+prize", re.I)
+AMT = re.compile(r"(?:₹|\brs\b\.?)\s*:?\s*[\d,]+(?:/-)?(?:\s*(?:cr|crore|lakh))?", re.I)
+END = re.compile(r"result yesterday|must verify", re.I)
 SEP = re.compile(r"[|·•,]")
+ART_RE = re.compile(r"/news/kerala/\d{4}/\d{2}/\d{2}/[\w\-]*lottery-results?[\w\-]*\.html")
+TOPIC = "https://www.onmanorama.com/topic/general-topics/78/kerala-lottery-results.html"
+SEED_ARTICLE = "https://www.onmanorama.com/news/kerala/2026/12/10/karunya-plus-kn-653-lottery-results-kerala-1-crore-first-prize-list-winners-live.html"
 
-def get(url):
+def get(url, tries=2, timeout=(10, 40)):
     time.sleep(0.3)
     err = None
-    for k in range(3):
+    for k in range(tries):
         try:
-            r = requests.get(url, headers=HDR, timeout=60); r.raise_for_status(); return r
+            r = requests.get(url, headers=HDR, timeout=timeout); r.raise_for_status(); return r
         except Exception as e:
             err = e; time.sleep(1.5 * (k + 1))
     raise err
@@ -64,25 +71,39 @@ def to_text(content):
     return BeautifulSoup(content, "html.parser").get_text("\n")
 
 def parse(text):
-    m = re.search(r"LOTTERY\s*NO\.?\s*([A-Z]{2})\s*[-–]?\s*(\d+)", text, re.I)
+    m = re.search(r"LOTTERY\s*NO\.?\s*([A-Z]{2})\s*[-–]?\s*(\d+)", text, re.I) or re.search(r"\b(SM|BT|SS|DL|KN|SK|KR)\s*-\s*(\d+)\b", text)
     if not m or m.group(1).upper() not in CODES: return None
     code, no = m.group(1).upper(), int(m.group(2))
     d = re.search(r"held\s+on[:\-\s]*(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", text, re.I) or re.search(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", text)
-    date = dt.date(int(d.group(3)), int(d.group(2)), int(d.group(1))).isoformat() if d else None
+    try: date = dt.date(int(d.group(3)), int(d.group(2)), int(d.group(1))).isoformat() if d else None
+    except ValueError: date = None
     tiers, cur = {}, None
     for line in text.splitlines():
         line = line.strip()
-        heading = False
-        t = TIER.search(line)
-        if t: cur, heading = t.group(1), True
-        elif re.search(r"cons", line, re.I) and "prize" in line.lower(): cur, heading = "C", True
-        add = {x[-4:] for x in re.findall(r"\b[A-Z]{2}\s?(\d{6})\b", line)}
-        body = (line.split("/-", 1)[1] if "/-" in line else "") if heading else line
+        if not line: continue
+        if END.search(line): cur = None; continue
+        p = PRIZE.search(line); heading = False
+        if p: cur, heading = p.group(1) or WORDS[p.group(2).lower()], True
+        elif CONS.search(line): cur, heading = "C", True
+        nums = {x[-4:] for x in re.findall(r"\b[A-Z]{2}\s?(\d{6})\b", line)}
+        body = line
+        if heading:
+            body = AMT.sub(" ", line)
+            body = PRIZE.sub(" ", body) if p else CONS.sub(" ", body)
+            body = re.sub(r"[-–:*]", " ", body)
         clean = SEP.sub(" ", body).strip()
         if clean and re.fullmatch(r"[\d\s]+", clean):
-            add |= {x[-4:] for x in clean.split() if len(x) in (4, 6)}
-        if add and cur: tiers.setdefault(cur, set()).update(add)
+            nums |= {x[-4:] for x in clean.split() if len(x) in (4, 6)}
+        if nums and cur: tiers.setdefault(cur, set()).update(nums)
     return code, no, date, {k: sorted(v) for k, v in tiers.items()}
+
+def article(url):
+    soup = BeautifulSoup(get(url).text, "html.parser")
+    res, prev = parse(soup.get_text("\n")), None
+    for a in soup.find_all("a", href=True):
+        if ART_RE.search(a["href"]) and "yesterday" in a.parent.get_text(" ").lower():
+            prev = urljoin(url, a["href"]); break
+    return res, prev
 
 def ids_from_pages():
     ids = set()
@@ -105,6 +126,29 @@ def fetch_draw(i):
     except Exception as e:
         if DBG["n"] < 6: DBG["n"] += 1; print("FETCH FAILED", i, repr(e))
         return None
+
+def news_source(data, add, budget):
+    done = set(data.get("urls", [])); shown = 0
+    try:
+        html = get(TOPIC).text
+        new = sorted({urljoin(TOPIC, x) for x in ART_RE.findall(html)}, reverse=True)[:25]
+        print("TOPIC OK", len(html), "articles:", len(new))
+    except Exception as e:
+        new = []; print("TOPIC FAILED", repr(e))
+    for u in new:
+        if u in done: continue
+        try: res, _ = article(u)
+        except Exception as e: print("ARTICLE FAILED", u, repr(e)); continue
+        add(res); done.add(u); budget -= 1
+    cur = data.get("chain", SEED_ARTICLE)   # walk back day by day through the "result yesterday" links
+    while budget > 0 and cur and any(len(v["draws"]) < KEEP for v in data["lotteries"].values()):
+        budget -= 1
+        try: res, prev = article(cur)
+        except Exception as e: print("ARTICLE FAILED", cur, repr(e)); break
+        if shown < 5:
+            shown += 1; print("ARTICLE", cur[-70:], res[:3] if res else None, {k: len(v) for k, v in res[3].items()} if res else "")
+        add(res); done.add(cur); cur = prev; data["chain"] = prev or ""
+    data["urls"] = sorted(done)[-400:]
 
 def ham(a, b): return sum(x != y for x, y in zip(a, b))
 
@@ -146,11 +190,11 @@ def main():
         have.add((code, no)); added += 1; return True
 
     page_ids = ids_from_pages()
-    top = max([data.get("max_id", 0)] + list(page_ids)) or SEED_ID
+    top = max([data.get("max_id", 0)] + list(page_ids)) if page_ids else 0
     for i in sorted(page_ids, reverse=True)[:60]:
         add(fetch_draw(i))
     budget, miss = MAX_FETCH, 0
-    if top:  # new draws published after the newest id we know
+    if top:  # official site reachable: new draws published after the newest id we know
         for i in range(top + 1, top + 61):
             budget -= 1
             if add(fetch_draw(i)): top = i; miss = 0
@@ -166,6 +210,10 @@ def main():
             else: miss += 1
             low -= 1
         data["low_id"] = low
+    else:
+        print("Official site not reachable from this server; using Onmanorama result pages (copied from the official results).")
+    if any(len(v["draws"]) < KEEP for v in data["lotteries"].values()) or not page_ids:
+        news_source(data, add, budget)
     for code, v in data["lotteries"].items():
         v["draws"].sort(key=lambda d: d["no"], reverse=True); v["draws"] = v["draws"][:KEEP]
         ds = v["draws"]
@@ -178,7 +226,7 @@ def main():
                 h.insert(0, {"no": hit["no"], "date": hit.get("date"), "nums": grade(p["nums"], hit)}); del h[52:]
         if not p or p["no"] <= ds[0]["no"]:
             data["pred"][code] = make_pred(code, ds)
-    data["updated"] = dt.datetime.utcnow().isoformat() + "Z"
+    data["updated"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as f: json.dump(pack(data), f, separators=(",", ":"))
     print("added", added, {c: len(v["draws"]) for c, v in data["lotteries"].items()}, "ids", data.get("low_id"), data.get("max_id"))
