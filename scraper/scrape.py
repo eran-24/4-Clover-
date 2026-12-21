@@ -8,7 +8,11 @@ from bs4 import BeautifulSoup
 
 OUT = "www/data/results.json"
 KEEP = 100
-HDR = {"User-Agent": "Mozilla/5.0 (compatible; 4CloverCollector/1.0)"}
+HDR = {"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
+       "Accept": "text/html,application/pdf,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "en-IN,en;q=0.9",
+       "Referer": "https://result.keralalotteries.com/"}
+SEED_ID = 75464   # DL-81 (09/12/2026) on the official viewer; used if list pages give no ids
+DBG = {"n": 0}
 PAGES = os.environ.get("RESULT_PAGES", "https://result.keralalotteries.com/,https://statelottery.kerala.gov.in/index.php/lottery-result-view").split(",")
 VIEW = "https://result.keralalotteries.com/viewlotisresult.php?drawserial={}"
 MAX_FETCH = int(os.environ.get("MAX_FETCH", "400"))
@@ -21,7 +25,13 @@ SEP = re.compile(r"[|·•,]")
 
 def get(url):
     time.sleep(0.3)
-    r = requests.get(url, headers=HDR, timeout=60); r.raise_for_status(); return r
+    err = None
+    for k in range(3):
+        try:
+            r = requests.get(url, headers=HDR, timeout=60); r.raise_for_status(); return r
+        except Exception as e:
+            err = e; time.sleep(1.5 * (k + 1))
+    raise err
 
 def unpack(d):
     d.setdefault("lotteries", {})
@@ -78,16 +88,23 @@ def ids_from_pages():
     ids = set()
     for u in PAGES:
         try: html = get(u.strip()).text
-        except Exception as e: print("skip page", u, e); continue
-        for a in BeautifulSoup(html, "html.parser").find_all("a", href=True):
-            m = re.search(r"drawserial=(\d+)", urljoin(u, a["href"]))
-            if m: ids.add(int(m.group(1)))
+        except Exception as e: print("PAGE FAILED", u, repr(e)); continue
+        found = {int(x) for x in re.findall(r"drawserial=(\d+)", html)}
+        print("PAGE OK", u, "chars", len(html), "ids", len(found), "|", html[:120].replace("\n", " "))
+        ids |= found
     print("ids on list pages:", len(ids), (min(ids), max(ids)) if ids else "")
     return ids
 
 def fetch_draw(i):
-    try: return parse(to_text(get(VIEW.format(i)).content))
-    except Exception: return None
+    try:
+        r = get(VIEW.format(i)); text = to_text(r.content); res = parse(text)
+        if DBG["n"] < 6:
+            DBG["n"] += 1
+            print("FETCH", i, r.status_code, r.headers.get("content-type"), len(r.content), "parsed:", bool(res), "|", text[:100].replace("\n", " "))
+        return res
+    except Exception as e:
+        if DBG["n"] < 6: DBG["n"] += 1; print("FETCH FAILED", i, repr(e))
+        return None
 
 def ham(a, b): return sum(x != y for x, y in zip(a, b))
 
@@ -129,17 +146,17 @@ def main():
         have.add((code, no)); added += 1; return True
 
     page_ids = ids_from_pages()
-    top = max([data.get("max_id", 0)] + list(page_ids)) if (page_ids or data.get("max_id")) else 0
+    top = max([data.get("max_id", 0)] + list(page_ids)) or SEED_ID
     for i in sorted(page_ids, reverse=True)[:60]:
         add(fetch_draw(i))
     budget, miss = MAX_FETCH, 0
     if top:  # new draws published after the newest id we know
-        for i in range(top + 1, top + 31):
+        for i in range(top + 1, top + 61):
             budget -= 1
             if add(fetch_draw(i)): top = i; miss = 0
             else:
                 miss += 1
-                if miss >= 12: break
+                if miss >= 25: break
         data["max_id"] = top
         low = data.get("low_id", top)     # backfill older draws until every lottery has KEEP draws
         miss = 0
