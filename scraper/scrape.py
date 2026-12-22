@@ -90,8 +90,9 @@ def parse(text, hint=None):
     for i, h in enumerate(heads):
         seg = text[h.end(): heads[i + 1].start() if i + 1 < len(heads) else end]
         tier = h.group(1) or WORDS.get((h.group(2) or "").lower(), "C")
+        seg = AMT.sub(" ", seg)
         nums = {x[-4:] for x in TICKET.findall(seg)}
-        seg = DATE.sub(" ", AGENCY.sub(" ", AMT.sub(" ", TICKET.sub(" ", seg))))
+        seg = DATE.sub(" ", AGENCY.sub(" ", TICKET.sub(" ", seg)))
         for r in RUN.findall(seg): nums.update(re.findall(r"\d{4}", r))
         if nums: tiers.setdefault(tier, set()).update(nums)
     return code, no, date, {k: sorted(v) for k, v in tiers.items()}
