@@ -1,7 +1,7 @@
 """Collect Kerala State Lottery results from keralalotteryresult.net (draw-by-draw pages, all 9 prizes),
 keep the last 100 draws per lottery, check the previous 10 suggested numbers against each new result,
 and create the next 10. Fallback source: Onmanorama result articles.
-Env: MAX_FETCH = pages per run (default 400)."""
+Env: MAX_FETCH = pages per run (default 120), DELAY = seconds between requests (default 2)."""
 import io, json, os, random, re, time, datetime as dt
 from urllib.parse import urljoin
 import requests, pdfplumber
@@ -12,7 +12,8 @@ KEEP = 100
 MIN_NUMS = 100          # a parsed draw with fewer 4-digit numbers is rejected as a bad parse
 HDR = {"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
        "Accept": "text/html,application/xhtml+xml,*/*;q=0.8", "Accept-Language": "en-IN,en;q=0.9"}
-MAX_FETCH = int(os.environ.get("MAX_FETCH", "400"))
+MAX_FETCH = int(os.environ.get("MAX_FETCH", "120"))   # polite: the site blocks fast crawlers
+DELAY = float(os.environ.get("DELAY", "2.0"))
 CODES = {"SM": ("Samrudhi", "Sunday"), "BT": ("Bhagyathara", "Monday"), "SS": ("Sthree Sakthi", "Tuesday"),
          "DL": ("Dhanalekshmi", "Wednesday"), "KN": ("Karunya Plus", "Thursday"),
          "SK": ("Suvarna Keralam", "Friday"), "KR": ("Karunya", "Saturday")}
@@ -35,12 +36,17 @@ RUN = re.compile(r"\b\d{4}(?:[\s,|·•]+\d{4})+\b")
 TICKET = re.compile(r"\b[A-Z]{2}\s?(\d{6})\b")
 END = re.compile(r"prize winners are advised|must verify|result yesterday|click to enlarge", re.I)
 
+class Blocked(Exception): pass
+
 def get(url, tries=2, timeout=(10, 40)):
-    time.sleep(0.3)
+    time.sleep(DELAY)
     err = None
     for k in range(tries):
         try:
-            r = requests.get(url, headers=HDR, timeout=timeout); r.raise_for_status(); return r
+            r = requests.get(url, headers=HDR, timeout=timeout)
+            if r.status_code == 429 or "google.com/sorry" in r.url: raise Blocked(url)
+            r.raise_for_status(); return r
+        except Blocked: raise
         except Exception as e:
             err = e; time.sleep(1.5 * (k + 1))
     raise err
@@ -120,11 +126,13 @@ def krn_source(data, add, have, budget):
         have_n = len(data["lotteries"][code]["draws"])
         if have_n >= KEEP: continue
         try: links, charts = krn_links(url)
+        except Blocked: print("BLOCKED by Google rate limit; will resume on the next run."); return budget
         except Exception as e: print("LIST FAILED", url, repr(e)); continue
         print("LIST OK", code, "draw links:", len(links), "chart pages:", len(charts))
         for ch in sorted(set(charts), reverse=True)[:3]:      # older years: 2025, 2024, 2023
             if sum(1 for (c, n, _) in links.values() if c == code and (c, n) not in have) >= KEEP - have_n: break
             try: l2, _ = krn_links(ch); links.update(l2); print("CHART OK", ch[-45:], len(l2))
+            except Blocked: print("BLOCKED by Google rate limit; will resume on the next run."); return budget
             except Exception as e: print("CHART FAILED", ch, repr(e))
         queues[code] = sorted(((n, u, d) for u, (c, n, d) in links.items() if c == code and (c, n) not in have), reverse=True)
     fails = bad = 0
@@ -135,12 +143,38 @@ def krn_source(data, add, have, budget):
             n, u, d = q.pop(0); budget -= 1
             try:
                 res = parse(BeautifulSoup(get(u).text, "html.parser").get_text("\n"), (code, n, d)); fails = 0
+            except Blocked:
+                print("BLOCKED by Google rate limit; saved what we have, will resume on the next run."); return budget
             except Exception as e:
                 fails += 1; print("DRAW FAILED", u, repr(e))
                 if fails >= 5: print("Site not answering, stopping."); return budget
                 continue
             if not add(res) and bad < 5: bad += 1; print("REJECTED (bad parse)", code, n, u[-60:])
     return budget
+
+def feed_source(data, add, have):
+    """Blogger feed: 100 full posts per request (far fewer requests than one page per draw)."""
+    for start in range(1, 1201, 100):
+        if all(len(v["draws"]) >= KEEP for v in data["lotteries"].values()): return
+        try: j = get(f"{SITE}/feeds/posts/default?alt=json&max-results=100&start-index={start}", tries=1).json()
+        except Blocked: print("FEED BLOCKED by Google rate limit"); return
+        except Exception as e: print("FEED FAILED", repr(e)); return
+        entries = j.get("feed", {}).get("entry", [])
+        print("FEED OK start", start, "posts", len(entries))
+        if not entries: return
+        for en in entries:
+            title = en.get("title", {}).get("$t", "")
+            m = re.search(r"\b(SM|BT|SS|DL|KN|SK|KR)\s*-?\s*(\d{1,4})\b", title)
+            if not m: continue
+            code, no = m.group(1), int(m.group(2))
+            if (code, no) in have: continue
+            link = next((l.get("href", "") for l in en.get("link", []) if l.get("rel") == "alternate"), "")
+            dm, date = re.search(r"(\d{2})-(\d{2})-(\d{4})", link), None
+            if dm:
+                try: date = dt.date(int(dm.group(3)), int(dm.group(2)), int(dm.group(1))).isoformat()
+                except ValueError: pass
+            html = (en.get("content") or en.get("summary") or {}).get("$t", "")
+            add(parse(BeautifulSoup(html, "html.parser").get_text("\n"), (code, no, date)))
 
 def article(url):
     soup = BeautifulSoup(get(url).text, "html.parser")
@@ -163,7 +197,7 @@ def news_source(data, add, budget):
         try: res, _ = article(u)
         except Exception as e: print("ARTICLE FAILED", u, repr(e)); continue
         add(res); done.add(u); budget -= 1
-    cur = data.get("chain", SEED_ARTICLE)
+    cur = data.get("chain") or SEED_ARTICLE
     while budget > 0 and cur and any(len(v["draws"]) < KEEP for v in data["lotteries"].values()):
         budget -= 1
         try: res, prev = article(cur)
@@ -211,10 +245,12 @@ def main():
         data["lotteries"][code]["draws"].append({"no": no, "date": date, "nums": nums, "tiers": tiers})
         have.add((code, no)); added += 1; return True
 
+    feed_source(data, add, have)
+    print("after feed: added", added)
     budget = krn_source(data, add, have, MAX_FETCH)
-    if budget > 0 and any(len(v["draws"]) < KEEP for v in data["lotteries"].values()) and added == 0:
+    if any(len(v["draws"]) < KEEP for v in data["lotteries"].values()) and added == 0:
         print("keralalotteryresult.net gave nothing; trying Onmanorama.")
-        news_source(data, add, budget)
+        news_source(data, add, max(budget, 150))
     for code, v in data["lotteries"].items():
         v["draws"].sort(key=lambda d: d["no"], reverse=True); v["draws"] = v["draws"][:KEEP]
         ds = v["draws"]
